@@ -80,7 +80,9 @@ struct Client {
 	SIMCONNECT_CLIENT_DATA_DEFINITION_ID DataDefinitionIdStringVarsStart;
 	// This is an optimization to be able to re-use already defined data definition IDs & request IDs
 	// after resetting registered SimVars
-	uint16_t MaxClientDataDefinition = 0;
+	// Numbers and texts have separate data areas and must be counted separately
+	uint16_t MaxSimVarDataDefinition = 0;
+	uint16_t MaxStringSimVarDataDefinition = 0;
 	// Runtime Rolling CLient Data reading Index
 	//std::vector<SimVar>::iterator RollingClientDataReadIndex;
 	uint16_t RollingClientDataReadIndex;
@@ -287,7 +289,6 @@ void WriteSimVar(SimVar& simVar, Client* client) {
 // Register a single Float-SimVar and send the current value to SimConnect Clients
 void RegisterFloatSimVar(const std::string code, Client* client) {
 	std::vector<SimVar>* SimVars = &(client->SimVars);
-	std::vector<StringSimVar>* StringSimVars = &(client->StringSimVars);
 	SimVar newSimVar;
 	HRESULT hr;
 
@@ -297,7 +298,7 @@ void RegisterFloatSimVar(const std::string code, Client* client) {
 	newSimVar.Value = 0.0F;
 	SimVars->push_back(newSimVar);
 
-	if (client->MaxClientDataDefinition < (SimVars->size() + StringSimVars->size())) {
+	if (client->MaxSimVarDataDefinition < SimVars->size()) {
 		hr = SimConnect_AddToClientDataDefinition(
 			g_hSimConnect,
 			newSimVar.ID,
@@ -316,7 +317,7 @@ void RegisterFloatSimVar(const std::string code, Client* client) {
 		}
 		std::cout << "MobiFlight[" << client->Name.c_str() << "]: RegisterFloatSimVar SimVars Size: " << SimVars->size() << std::endl;
 #endif
-		client->MaxClientDataDefinition = (SimVars->size() + StringSimVars->size());
+		client->MaxSimVarDataDefinition = SimVars->size();
 	}
 
 	FLOAT64 floatVal = 0;
@@ -331,7 +332,6 @@ void RegisterFloatSimVar(const std::string code, Client* client) {
 
 // Register a single String-SimVar and send the current value to SimConnect Clients
 void RegisterStringSimVar(const std::string code, Client* client) {
-	std::vector<SimVar>* SimVars = &(client->SimVars);
 	std::vector<StringSimVar>* StringSimVars = &(client->StringSimVars);
 	StringSimVar newStringSimVar;
 	HRESULT hr;
@@ -342,7 +342,7 @@ void RegisterStringSimVar(const std::string code, Client* client) {
 	newStringSimVar.Value.empty();
 	StringSimVars->push_back(newStringSimVar);
 
-	if (client->MaxClientDataDefinition < (SimVars->size() + StringSimVars->size())) {
+	if (client->MaxStringSimVarDataDefinition < StringSimVars->size()) {
 		hr = SimConnect_AddToClientDataDefinition(
 			g_hSimConnect,
 			newStringSimVar.ID,
@@ -361,7 +361,7 @@ void RegisterStringSimVar(const std::string code, Client* client) {
 		}
 		std::cout << "MobiFlight[" << client->Name.c_str() << "]: RegisterStringSimVar StringSimVars Size: " << StringSimVars->size() << std::endl;
 #endif
-		client->MaxClientDataDefinition = (SimVars->size() + StringSimVars->size());
+		client->MaxStringSimVarDataDefinition = StringSimVars->size();
 	}
 
 	PCSTRINGZ charVal = nullptr;
